@@ -1,45 +1,61 @@
 const express = require("express");
 const cors = require("cors");
-const db = require("./database.js"); // Importamos la base de datos
+const db = require("./database.js");
 
-// 1. CREAR LA APP 
 const app = express();
 const PORT = 3000;
 
-// 2. CONFIGURACIÓN BÁSICA
 app.use(cors());
 app.use(express.json());
 
-// 3. RUTAS
-
-// Ruta de prueba
-app.get("/", (req, res) => {
-    res.json({ message: "Servidor funcionando correctamente" });
-});
-
-// Ruta para obtener las rutas del mapa (Requisito API)
-app.get("/api/routes", (req, res) => {
-    const sql = "SELECT * FROM routes";
-    db.all(sql, [], (err, rows) => {
-        if (err) {
-            res.status(400).json({ "error": err.message });
-            return;
-        }
-        res.json({
-            "message": "success",
-            "data": rows
-        });
+// --- ENDPOINTS PUNTOS FAVORITOS ---
+app.get("/api/places", (req, res) => {
+    db.all("SELECT * FROM places", [], (err, rows) => {
+        if (err) return res.status(400).json({ error: err.message });
+        res.json({ data: rows });
     });
 });
 
-// (Opcional) Dejamos la ruta de login declarada por si la usas a futuro, 
-// pero ya no bloqueará tu servidor si no la llamas.
-app.post("/api/login", (req, res) => {
-    // Login simplificado para evitar errores
-    res.status(200).json({ message: "Login endpoint activo" });
+app.post("/api/places", (req, res) => {
+    const { name, lat, lon } = req.body;
+    const sql = "INSERT INTO places (name, lat, lon) VALUES (?,?,?)";
+    db.run(sql, [name, lat, lon], function(err) {
+        if (err) return res.status(400).json({ error: err.message });
+        res.json({ id: this.lastID });
+    });
 });
 
-// 4. INICIAR EL SERVIDOR
+app.delete("/api/places/:id", (req, res) => {
+    db.run("DELETE FROM places WHERE id = ?", req.params.id, function(err) {
+        if (err) return res.status(400).json({ error: err.message });
+        res.json({ message: "deleted" });
+    });
+});
+
+// --- ENDPOINTS RUTAS GUARDADAS ---
+app.get("/api/myroutes", (req, res) => {
+    db.all("SELECT * FROM saved_routes", [], (err, rows) => {
+        if (err) return res.status(400).json({ error: err.message });
+        res.json({ data: rows });
+    });
+});
+
+app.post("/api/myroutes", (req, res) => {
+    const { name, origin_lat, origin_lon, dest_lat, dest_lon } = req.body;
+    const sql = "INSERT INTO saved_routes (name, origin_lat, origin_lon, dest_lat, dest_lon) VALUES (?,?,?,?,?)";
+    db.run(sql, [name, origin_lat, origin_lon, dest_lat, dest_lon], function(err) {
+        if (err) return res.status(400).json({ error: err.message });
+        res.json({ id: this.lastID });
+    });
+});
+
+app.delete("/api/myroutes/:id", (req, res) => {
+    db.run("DELETE FROM saved_routes WHERE id = ?", req.params.id, function(err) {
+        if (err) return res.status(400).json({ error: err.message });
+        res.json({ message: "deleted" });
+    });
+});
+
 app.listen(PORT, () => {
     console.log(`✅ Servidor corriendo en http://localhost:${PORT}`);
 });

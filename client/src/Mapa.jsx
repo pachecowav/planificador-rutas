@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import axios from 'axios';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
+import { Trash2, Save, PlayCircle } from 'lucide-react'; 
 
-// --- CONFIGURACIÓN DE ICONOS ---
+// --- CONFIGURACIÓN LEAFLET ---
 let DefaultIcon = L.icon({
     iconUrl: icon,
     shadowUrl: iconShadow,
@@ -15,7 +16,7 @@ let DefaultIcon = L.icon({
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
-// --- BASE DE DATOS LÍNEA 4 (ORDENADA GEOGRÁFICAMENTE) ---
+// --- DATOS LÍNEA 4 ---
 const ESTACIONES_L4 = [
     { name: "Tobalaba", coords: [-33.417998422541814, -70.60194064821003] },
     { name: "Cristóbal Colón", coords: [-33.42589959576129, -70.59146253768773] },
@@ -41,29 +42,128 @@ const ESTACIONES_L4 = [
     { name: "Las Mercedes", coords: [-33.601196142087616, -70.57743061751577] },
     { name: "Plaza de Puente Alto", coords: [-33.60939807333201, -70.57599583470733] }
 ];
-
-// Array simple de coordenadas para dibujar la línea base azul
 const TRAZADO_COMPLETO = ESTACIONES_L4.map(e => e.coords);
 
+// --- COMPONENTES AUXILIARES MAPA ---
 function FlyToLocation({ center }) {
   const map = useMap();
-  if (center) map.flyTo(center, 12);
+  if (center) map.flyTo(center, 13);
   return null;
 }
 
 const Mapa = () => {
+  // ESTADOS DE RUTA
   const [origen, setOrigen] = useState(null);
   const [destino, setDestino] = useState(null);
   const [busquedaOrigen, setBusquedaOrigen] = useState("");
   const [busquedaDestino, setBusquedaDestino] = useState("");
   const [infoRuta, setInfoRuta] = useState(null);
-  
-  // Estado para la ruta calculada (Estaciones Específicas)
   const [rutaMetro, setRutaMetro] = useState([]); 
   const [estacionEntrada, setEstacionEntrada] = useState(null);
   const [estacionSalida, setEstacionSalida] = useState(null);
 
-  // --- 1. FUNCIÓN DE BÚSQUEDA ---
+  // ESTADOS CRUD
+  const [savedPlaces, setSavedPlaces] = useState([]);
+  const [savedRoutes, setSavedRoutes] = useState([]);
+  const [newPlaceName, setNewPlaceName] = useState("");
+  const [newRouteName, setNewRouteName] = useState("");
+
+  // --- CARGAR DATOS ---
+  useEffect(() => {
+    fetchPlaces();
+    fetchRoutes();
+  }, []);
+
+  const fetchPlaces = async () => {
+    try {
+        const res = await axios.get('http://localhost:3000/api/places');
+        setSavedPlaces(res.data.data);
+    } catch(e) { console.error(e); }
+  };
+
+  const fetchRoutes = async () => {
+    try {
+        const res = await axios.get('http://localhost:3000/api/myroutes');
+        setSavedRoutes(res.data.data);
+    } catch(e) { console.error(e); }
+  };
+
+  // --- NUEVA LÓGICA DE GUARDADO CON CONFIRMACIÓN ---
+
+  const saveCurrentPlace = async () => {
+    // 1. Validar que exista un punto seleccionado
+    if (!origen) return alert("⚠️ Primero debes buscar o fijar un punto 'A' (Origen) en el mapa.");
+    if (!newPlaceName) return alert("⚠️ Debes escribir un nombre para guardar este lugar.");
+
+    // 2. Pedir Confirmación al usuario mostrando los datos
+    const confirmacion = window.confirm(
+        `¿Estás seguro de que deseas guardar este punto favorito?\n\n` +
+        `🏷️ Nombre: ${newPlaceName}\n` +
+        `📍 Coordenadas: [${origen[0].toFixed(5)}, ${origen[1].toFixed(5)}]\n\n` +
+        `Presiona Aceptar para guardar.`
+    );
+
+    // 3. Si cancela, salimos de la función
+    if (!confirmacion) return;
+
+    // 4. Si acepta, guardamos
+    try {
+        await axios.post('http://localhost:3000/api/places', {
+            name: newPlaceName, lat: origen[0], lon: origen[1]
+        });
+        setNewPlaceName("");
+        fetchPlaces();
+        alert("✅ Lugar guardado correctamente.");
+    } catch (e) { alert("Error al conectar con la base de datos."); }
+  };
+
+  const saveCurrentRoute = async () => {
+    // 1. Validar
+    if (!origen || !destino) return alert("⚠️ Debes tener un Origen (A) y Destino (B) definidos.");
+    if (!newRouteName) return alert("⚠️ Debes escribir un nombre para tu ruta.");
+
+    // 2. Pedir Confirmación
+    const confirmacion = window.confirm(
+        `¿Estás seguro de que deseas guardar esta ruta?\n\n` +
+        `🛣️ Nombre: ${newRouteName}\n` +
+        `🟢 Desde: [${origen[0].toFixed(4)}, ${origen[1].toFixed(4)}]\n` +
+        `🔴 Hasta: [${destino[0].toFixed(4)}, ${destino[1].toFixed(4)}]\n\n` +
+        `Presiona Aceptar para guardar.`
+    );
+
+    if (!confirmacion) return;
+
+    try {
+        await axios.post('http://localhost:3000/api/myroutes', {
+            name: newRouteName,
+            origin_lat: origen[0], origin_lon: origen[1],
+            dest_lat: destino[0], dest_lon: destino[1]
+        });
+        setNewRouteName("");
+        fetchRoutes();
+        alert("✅ Ruta guardada correctamente.");
+    } catch (e) { alert("Error al conectar con la base de datos."); }
+  };
+
+  const deletePlace = async (id) => {
+    if(!window.confirm("¿Borrar este lugar favorito?")) return;
+    await axios.delete(`http://localhost:3000/api/places/${id}`);
+    fetchPlaces();
+  };
+
+  const deleteRoute = async (id) => {
+    if(!window.confirm("¿Borrar esta ruta guardada?")) return;
+    await axios.delete(`http://localhost:3000/api/myroutes/${id}`);
+    fetchRoutes();
+  };
+
+  const loadRoute = (route) => {
+    setOrigen([route.origin_lat, route.origin_lon]);
+    setDestino([route.dest_lat, route.dest_lon]);
+    setTimeout(() => calcularRutaInteligente([route.origin_lat, route.origin_lon], [route.dest_lat, route.dest_lon]), 100);
+  };
+
+  // --- BUSCADOR ---
   const buscarLugar = async (texto, setPosicion) => {
     if (!texto) return;
     try {
@@ -75,201 +175,187 @@ const Mapa = () => {
       } else {
         alert("Dirección no encontrada.");
       }
-    } catch (err) {
-      console.error(err);
-    }
+    } catch (err) { console.error(err); }
   };
 
-  // --- 2. HAVERSINE ---
-  const getDistanciaKm = (lat1, lon1, lat2, lon2) => {
-    const R = 6371; 
-    const dLat = deg2rad(lat2 - lat1);
-    const dLon = deg2rad(lon2 - lon1);
-    const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2); 
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
-    return R * c;
-  };
-  const deg2rad = (deg) => deg * (Math.PI/180);
+  // --- CÁLCULO DE RUTA ---
+  const calcularRutaInteligente = (posA = origen, posB = destino) => {
+    if (!posA || !posB) return;
 
-  // --- 3. ENCONTRAR ESTACIÓN MÁS CERCANA ---
-  const encontrarMejorEstacion = (miPosicion) => {
-    let mejorEstacion = null;
-    let menorDistancia = Infinity;
-    let mejorIndice = -1;
+    const deg2rad = (deg) => deg * (Math.PI/180);
+    const getDistanciaKm = (lat1, lon1, lat2, lon2) => {
+        const R = 6371; 
+        const dLat = deg2rad(lat2 - lat1);
+        const dLon = deg2rad(lon2 - lon1);
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(deg2rad(lat1)) * Math.cos(deg2rad(lat2)) * Math.sin(dLon/2) * Math.sin(dLon/2); 
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)); 
+        return R * c;
+    };
 
-    ESTACIONES_L4.forEach((estacion, index) => {
-        const dist = getDistanciaKm(miPosicion[0], miPosicion[1], estacion.coords[0], estacion.coords[1]);
-        if (dist < menorDistancia) {
-            menorDistancia = dist;
-            mejorEstacion = estacion;
-            mejorIndice = index;
-        }
-    });
-    return { estacion: mejorEstacion, distancia: menorDistancia, index: mejorIndice };
-  };
+    const encontrarMejorEstacion = (miPosicion) => {
+        let mejorEstacion = null;
+        let menorDistancia = Infinity;
+        let mejorIndice = -1;
+        ESTACIONES_L4.forEach((estacion, index) => {
+            const dist = getDistanciaKm(miPosicion[0], miPosicion[1], estacion.coords[0], estacion.coords[1]);
+            if (dist < menorDistancia) {
+                menorDistancia = dist;
+                mejorEstacion = estacion;
+                mejorIndice = index;
+            }
+        });
+        return { estacion: mejorEstacion, distancia: menorDistancia, index: mejorIndice };
+    };
 
-  // --- 4. ALGORITMO DE RUTA COMPLETO ---
-  const calcularRutaInteligente = () => {
-    if (!origen || !destino) return;
+    const dataEntrada = encontrarMejorEstacion(posA);
+    const dataSalida = encontrarMejorEstacion(posB);
 
-    // A. Detectar Estación de ENTRADA (cerca de origen)
-    const dataEntrada = encontrarMejorEstacion(origen);
-    const estEntrada = dataEntrada.estacion;
-    const idxEntrada = dataEntrada.index;
+    setEstacionEntrada(dataEntrada.estacion);
+    setEstacionSalida(dataSalida.estacion);
 
-    // B. Detectar Estación de SALIDA (cerca de destino)
-    const dataSalida = encontrarMejorEstacion(destino);
-    const estSalida = dataSalida.estacion;
-    const idxSalida = dataSalida.index;
-
-    setEstacionEntrada(estEntrada);
-    setEstacionSalida(estSalida);
-
-    // C. Construir el TRAMO DE METRO (Array de estaciones intermedias)
     let estacionesTramo = [];
-    if (idxEntrada <= idxSalida) {
-        // Viaje dirección Sur (ej: Tobalaba -> Puente Alto)
-        estacionesTramo = ESTACIONES_L4.slice(idxEntrada, idxSalida + 1);
+    if (dataEntrada.index <= dataSalida.index) {
+        estacionesTramo = ESTACIONES_L4.slice(dataEntrada.index, dataSalida.index + 1);
     } else {
-        // Viaje dirección Norte (ej: Puente Alto -> Tobalaba)
-        estacionesTramo = ESTACIONES_L4.slice(idxSalida, idxEntrada + 1).reverse();
+        estacionesTramo = ESTACIONES_L4.slice(dataSalida.index, dataEntrada.index + 1).reverse();
     }
     setRutaMetro(estacionesTramo);
 
-    // D. Calcular Distancias Totales
-    // 1. Caminata Inicio
-    const distCaminata1 = dataEntrada.distancia;
-    // 2. Viaje en Metro (Sumar distancias entre estaciones del tramo)
-    let distMetroTotal = 0;
-    for (let i = 0; i < estacionesTramo.length - 1; i++) {
-        const p1 = estacionesTramo[i].coords;
-        const p2 = estacionesTramo[i+1].coords;
-        distMetroTotal += getDistanciaKm(p1[0], p1[1], p2[0], p2[1]);
-    }
-    // 3. Caminata Final
-    const distCaminata2 = dataSalida.distancia;
+    let tiempoCaminata1 = Math.ceil(dataEntrada.distancia / 0.083); if(tiempoCaminata1<1) tiempoCaminata1=1;
+    let tiempoMetro = Math.ceil((estacionesTramo.length * 1.5)); 
+    let tiempoCaminata2 = Math.ceil(dataSalida.distancia / 0.083); if(tiempoCaminata2<1) tiempoCaminata2=1;
 
-    // E. Calcular Tiempos
-    let tiempoCaminata1 = Math.ceil(distCaminata1 / 0.083); if(tiempoCaminata1<1) tiempoCaminata1=1;
-    let tiempoMetro = Math.ceil(distMetroTotal / 0.60); // Metro un poco más lento por las paradas
-    let tiempoCaminata2 = Math.ceil(distCaminata2 / 0.083); if(tiempoCaminata2<1) tiempoCaminata2=1;
-
-    // F. Horarios
-    const ahora = new Date();
-    const llegadaEstacion = new Date(ahora.getTime() + (tiempoCaminata1 * 60000));
-    const inicioServicio = new Date(ahora); inicioServicio.setHours(7,0,0,0);
-    
-    // Ciclo 7 min
-    const minutosDesdeInicio = Math.floor((llegadaEstacion - inicioServicio) / 60000);
-    const ciclo = 7;
-    let espera = ciclo - (minutosDesdeInicio % ciclo);
-    if (espera === 7) espera = 0;
-    if (espera < 0) espera = 5;
-
-    const totalMinutos = tiempoCaminata1 + espera + tiempoMetro + tiempoCaminata2;
+    const totalMinutos = tiempoCaminata1 + 5 + tiempoMetro + tiempoCaminata2; 
 
     setInfoRuta({
-        mensaje: `1️⃣ Caminas hacia Metro ${estEntrada.name} (${tiempoCaminata1} min)
-                  2️⃣ Esperas el tren (${espera} min)
-                  3️⃣ Viajas ${estacionesTramo.length} estaciones hasta ${estSalida.name} (${tiempoMetro} min)
-                  4️⃣ Caminas a tu destino (${tiempoCaminata2} min)
-                  🏁 Tiempo Total: ${totalMinutos} min`,
+        mensaje: `🚶 Camina a ${dataEntrada.estacion.name} (${tiempoCaminata1} min)
+                  🚇 Metro a ${dataSalida.estacion.name} (${tiempoMetro} min)
+                  🚶 Camina a destino (${tiempoCaminata2} min)
+                  🏁 Total: ${totalMinutos} min`,
         color: '#27ae60'
     });
   };
 
+
+  // --- LAYOUT PRINCIPAL ---
   return (
-    <div style={{ marginTop: "20px" }}>
+    <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: '20px', height: '85vh', marginTop: '20px' }}>
       
-      {/* PANEL CONTROL */}
-      <div style={{
-          background: '#f8f9fa', padding: '15px', borderRadius: '8px', marginBottom: '15px', border: '1px solid #ddd', color: '#333'
+      {/* PANEL IZQUIERDO */}
+      <div style={{ 
+          background: '#f8f9fa', 
+          padding: '20px', 
+          borderRadius: '10px', 
+          border: '1px solid #ddd', 
+          overflowY: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '20px'
       }}>
-        <h3 style={{color: '#2c3e50', marginTop: 0}}>🗺️ Planificador L4 Pro</h3>
-        
-        <div style={{display: 'flex', gap: '10px', marginBottom: '10px'}}>
-            <input 
-                type="text" placeholder="Origen (ej: Costanera Center)" 
-                value={busquedaOrigen} onChange={(e)=>setBusquedaOrigen(e.target.value)}
-                style={{flex: 1, padding: '8px', borderRadius: '5px', border: '1px solid #ccc', color: '#000', backgroundColor: '#fff'}}
-            />
-            <button onClick={() => buscarLugar(busquedaOrigen, setOrigen)} style={{background: '#3498db', color: 'white', border: 'none', padding: '8px', borderRadius: '4px', cursor: 'pointer'}}>Fijar A</button>
-        </div>
+        <h2 style={{margin: 0, color: '#2c3e50', borderBottom: '2px solid #ddd', paddingBottom: '10px'}}>
+            🚇 Control de Rutas
+        </h2>
 
-        <div style={{display: 'flex', gap: '10px', marginBottom: '10px'}}>
-            <input 
-                type="text" placeholder="Destino (ej: Plaza de Puente Alto)" 
-                value={busquedaDestino} onChange={(e)=>setBusquedaDestino(e.target.value)}
-                style={{flex: 1, padding: '8px', borderRadius: '5px', border: '1px solid #ccc', color: '#000', backgroundColor: '#fff'}}
-            />
-            <button onClick={() => buscarLugar(busquedaDestino, setDestino)} style={{background: '#e74c3c', color: 'white', border: 'none', padding: '8px', borderRadius: '4px', cursor: 'pointer'}}>Fijar B</button>
-        </div>
-
-        <button onClick={calcularRutaInteligente} disabled={!origen || !destino}
-            style={{width: '100%', padding: '10px', background: (!origen || !destino) ? '#ccc' : '#2c3e50', color: 'white', border: 'none', borderRadius: '5px', fontWeight: 'bold', cursor: 'pointer'}}>
-            CALCULAR RUTA DETALLADA
-        </button>
-
-        {infoRuta && (
-            <div style={{marginTop: '15px', padding: '10px', background: '#fff', borderLeft: `5px solid ${infoRuta.color}`, borderRadius: '4px', color: '#333'}}>
-                <h4 style={{margin: '0 0 5px 0', color: '#000'}}>Itinerario:</h4>
-                <p style={{margin: 0, whiteSpace: 'pre-line', lineHeight: '1.6'}}>{infoRuta.mensaje}</p>
+        {/* 1. BUSCADOR */}
+        <section>
+            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>📍 Nueva Ruta</h4>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+                <div style={{display: 'flex', gap: '5px'}}>
+                    <input type="text" placeholder="Origen" value={busquedaOrigen} onChange={(e)=>setBusquedaOrigen(e.target.value)} style={{flex:1, padding:'8px'}} />
+                    <button onClick={() => buscarLugar(busquedaOrigen, setOrigen)} style={{background:'#3498db', color:'white', border:'none', borderRadius:'4px', cursor:'pointer'}}>A</button>
+                </div>
+                <div style={{display: 'flex', gap: '5px'}}>
+                    <input type="text" placeholder="Destino" value={busquedaDestino} onChange={(e)=>setBusquedaDestino(e.target.value)} style={{flex:1, padding:'8px'}} />
+                    <button onClick={() => buscarLugar(busquedaDestino, setDestino)} style={{background:'#e74c3c', color:'white', border:'none', borderRadius:'4px', cursor:'pointer'}}>B</button>
+                </div>
+                <button onClick={() => calcularRutaInteligente()} disabled={!origen || !destino} 
+                    style={{padding: '10px', background: '#2c3e50', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold'}}>
+                    Calcular Ruta
+                </button>
             </div>
-        )}
+            {infoRuta && (
+                <div style={{marginTop: '10px', padding: '10px', background: '#fff', borderLeft: '4px solid #27ae60', fontSize: '0.9em', color: '#333'}}>
+                    {infoRuta.mensaje}
+                </div>
+            )}
+        </section>
+
+        {/* 2. GUARDAR RUTAS */}
+        <section style={{borderTop: '1px solid #ccc', paddingTop: '10px'}}>
+            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>💾 Rutas Guardadas</h4>
+            <div style={{display: 'flex', gap: '5px', marginBottom: '10px'}}>
+                <input type="text" placeholder="Nombre de ruta actual" value={newRouteName} onChange={(e)=>setNewRouteName(e.target.value)} style={{flex:1, padding:'8px'}} />
+                <button onClick={saveCurrentRoute} disabled={!infoRuta} style={{background: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer'}}><Save size={16}/></button>
+            </div>
+            <div style={{maxHeight: '150px', overflowY: 'auto'}}>
+                {savedRoutes.map(route => (
+                    <div key={route.id} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'white', padding: '8px', marginBottom: '5px', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)'}}>
+                        <span style={{fontSize: '0.9em', color: '#333'}}>{route.name}</span>
+                        <div style={{display: 'flex', gap: '5px'}}>
+                            <button onClick={() => loadRoute(route)} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#3498db'}}><PlayCircle size={16}/></button>
+                            <button onClick={() => deleteRoute(route.id)} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c'}}><Trash2 size={16}/></button>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </section>
+
+        {/* 3. PUNTOS FAVORITOS */}
+        <section style={{borderTop: '1px solid #ccc', paddingTop: '10px'}}>
+            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>⭐ Puntos Favoritos</h4>
+            <div style={{display: 'flex', gap: '5px', marginBottom: '10px'}}>
+                <input type="text" placeholder="Nombre punto (Origen actual)" value={newPlaceName} onChange={(e)=>setNewPlaceName(e.target.value)} style={{flex:1, padding:'8px'}} />
+                <button onClick={saveCurrentPlace} disabled={!origen} style={{background: '#f39c12', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer'}}><Save size={16}/></button>
+            </div>
+            <div style={{maxHeight: '150px', overflowY: 'auto'}}>
+                {savedPlaces.map(place => (
+                    <div key={place.id} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'white', padding: '8px', marginBottom: '5px', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)'}}>
+                        <span style={{fontSize: '0.9em', color: '#333'}}>{place.name}</span>
+                        <div style={{display: 'flex', gap: '5px'}}>
+                            <button onClick={() => {setOrigen([place.lat, place.lon]); setBusquedaOrigen(place.name)}} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#3498db', fontSize: '0.8em'}}>Fijar A</button>
+                            <button onClick={() => {setDestino([place.lat, place.lon]); setBusquedaDestino(place.name)}} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c', fontSize: '0.8em'}}>Fijar B</button>
+                            <button onClick={() => deletePlace(place.id)} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c'}}><Trash2 size={16}/></button>
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </section>
       </div>
 
-      {/* MAPA */}
-      <div style={{ height: "400px", width: "100%", borderRadius: "10px", overflow: "hidden", border: "2px solid #2c3e50" }}>
+      {/* MAPA DERECHO */}
+      <div style={{ height: "100%", width: "100%", borderRadius: "10px", overflow: "hidden", border: "2px solid #2c3e50", position: 'relative' }}>
         <MapContainer center={[-33.51, -70.58]} zoom={11} style={{ height: "100%", width: "100%" }}>
-          <TileLayer 
-            attribution='&copy; CARTO'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          />
+          <TileLayer attribution='&copy; CARTO' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
           
           {origen && <FlyToLocation center={origen} />}
-          
-          {/* 1. LÍNEA BASE (Azul Pálido - Toda la red) */}
+
           <Polyline positions={TRAZADO_COMPLETO} pathOptions={{color: '#BDC3C7', weight: 4}} />
-          
-          {/* Puntos base de toda la red */}
           {ESTACIONES_L4.map((est, idx) => (
              <CircleMarker key={idx} center={est.coords} radius={3} pathOptions={{color: '#BDC3C7', fillColor: 'white', fillOpacity: 1}} />
           ))}
 
-          {/* 2. RUTA ACTIVA (Verde Brillante - Solo tu viaje) */}
           {rutaMetro.length > 0 && (
               <>
-                {/* La línea verde que sigue los rieles */}
-                <Polyline 
-                    positions={rutaMetro.map(e => e.coords)} 
-                    pathOptions={{color: '#2ecc71', weight: 6}} 
-                />
-                
-                {/* Los círculos verdes en cada estación de TU viaje */}
+                <Polyline positions={rutaMetro.map(e => e.coords)} pathOptions={{color: '#2ecc71', weight: 6}} />
                 {rutaMetro.map((est, idx) => (
-                    <CircleMarker 
-                        key={`active-${idx}`} 
-                        center={est.coords} 
-                        radius={5} 
-                        pathOptions={{color: '#27ae60', fillColor: '#2ecc71', fillOpacity: 1}}
-                    >
-                        <Popup>🟢 Pasando por: {est.name}</Popup>
+                    <CircleMarker key={`act-${idx}`} center={est.coords} radius={5} pathOptions={{color: '#27ae60', fillColor: '#2ecc71', fillOpacity: 1}}>
+                        <Popup>🟢 {est.name}</Popup>
                     </CircleMarker>
                 ))}
               </>
           )}
 
-          {/* 3. CONEXIONES A PIE (Naranja Punteado) */}
-          {origen && estacionEntrada && (
-             <Polyline positions={[origen, estacionEntrada.coords]} pathOptions={{color: '#e67e22', dashArray: '10, 10', weight: 4}} />
-          )}
-          {destino && estacionSalida && (
-             <Polyline positions={[estacionSalida.coords, destino]} pathOptions={{color: '#e67e22', dashArray: '10, 10', weight: 4}} />
-          )}
+          {origen && estacionEntrada && <Polyline positions={[origen, estacionEntrada.coords]} pathOptions={{color: '#e67e22', dashArray: '10, 10'}} />}
+          {destino && estacionSalida && <Polyline positions={[estacionSalida.coords, destino]} pathOptions={{color: '#e67e22', dashArray: '10, 10'}} />}
 
-          {/* Marcadores Inicio/Fin */}
-          {origen && <Marker position={origen}><Popup>Inicio</Popup></Marker>}
+          {origen && <Marker position={origen}><Popup>Origen</Popup></Marker>}
           {destino && <Marker position={destino}><Popup>Destino</Popup></Marker>}
+          
+          {savedPlaces.map(p => (
+              <Marker key={`p-${p.id}`} position={[p.lat, p.lon]} opacity={0.6}>
+                  <Popup>⭐ {p.name}</Popup>
+              </Marker>
+          ))}
 
         </MapContainer>
       </div>

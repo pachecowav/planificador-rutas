@@ -10,64 +10,51 @@ let db = new sqlite3.Database(DBSOURCE, (err) => {
     } else {
         console.log('Conectado a la base de datos SQLite.');
 
-        // 1. TABLA DE USUARIOS (Actualizada con tus datos)
+        // 1. USUARIOS
         db.run(`CREATE TABLE user (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name text, 
             email text UNIQUE, 
             password text, 
             CONSTRAINT email_unique UNIQUE (email)
-            )`,
-            (err) => {
-                if (err) {
-                    // Tabla ya existe
-                } else {
-                    // AQUÍ ESTÁ EL CAMBIO DE CREDENCIALES
+            )`, (err) => {
+                if (!err) {
                     const password = 'Desidueye123'; 
                     const salt = bcrypt.genSaltSync(10);
                     const hash = bcrypt.hashSync(password, salt);
-
                     const insert = 'INSERT INTO user (name, email, password) VALUES (?,?,?)';
-                    // Usuario personalizado
                     db.run(insert, ["Benjamin Admin", "adminbenjamin@uai.cl", hash]);
-                    console.log("Usuario 'adminbenjamin' creado exitosamente.");
                 }
             });
 
-        // 2. TABLA DE RUTAS (Solo Metro, sin micros)
+        // 2. RUTAS DE METRO (Línea 4 fija)
+        // (Simplificado: En la app real usamos el array de coordenadas del frontend, 
+        //  aquí dejamos la tabla por si quieres guardar info extra a futuro)
         db.run(`CREATE TABLE routes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            type text,
+            name text
+            )`, (err) => {});
+
+        // 3. NUEVA TABLA: PUNTOS FAVORITOS (CRUD 1)
+        db.run(`CREATE TABLE places (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
             name text,
-            origin text,
-            destination text,
-            frequency_min integer,
-            details text
-            )`,
-            (err) => {
-                if (err) {
-                    // Tabla ya existe
-                } else {
-                    // Solo insertamos el Metro con frecuencia de 7 min como pediste
-                    const insert = 'INSERT INTO routes (type, name, origin, destination, frequency_min, details) VALUES (?,?,?,?,?,?)';
-                    
-                    db.run(insert, ["METRO", "Línea 4", "Tobalaba", "Plaza de Puente Alto", 7, "Pasa por Estación Quilín. Dirección clave: Av. Americo Vespucio 3121."]);
-                    
-                    console.log("Tabla 'routes' creada solo con Metro (Micros eliminadas).");
-                }
+            lat real,
+            lon real
+            )`, (err) => {
+                if (!err) console.log("Tabla 'places' creada.");
             });
 
-        // 3. TABLA DE EVENTOS
-        db.run(`CREATE TABLE events (
+        // 4. NUEVA TABLA: RUTAS GUARDADAS (CRUD 2)
+        db.run(`CREATE TABLE saved_routes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER,
-            title text,
-            start_time text,
-            end_time text,
-            route_id INTEGER,
-            FOREIGN KEY(user_id) REFERENCES user(id)
+            name text,
+            origin_lat real,
+            origin_lon real,
+            dest_lat real,
+            dest_lon real
             )`, (err) => {
-                if (!err) console.log("Tabla 'events' lista.");
+                if (!err) console.log("Tabla 'saved_routes' creada.");
             });
     }
 });
