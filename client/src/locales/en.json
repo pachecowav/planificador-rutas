@@ -2,11 +2,38 @@
   "title": "Urban Planner",
   "subtitle": "Macul & Peñalolén - Smart Routes",
   "welcome": "Welcome, Administrator",
-  "map_section": "Zone View",
-  "routes_section": "Available Routes",
-  "origin": "From",
-  "destination": "To",
-  "frequency": "every {{count}} min",
   "logout": "Logout",
-  "language": "Language"
+  "language": "Language",
+  "panel": {
+    "title": "Route Control",
+    "section_new": "📍 New Route",
+    "section_saved": "💾 Saved Routes",
+    "section_favorites": "⭐ Favorite Places",
+    "origin": "Origin",
+    "destination": "Destination",
+    "calc_btn": "Calculate Route",
+    "save_route_ph": "Current route name",
+    "save_place_ph": "Place name (Current Origin)",
+    "btn_fix_a": "Set A",
+    "btn_fix_b": "Set B"
+  },
+  "alerts": {
+    "fix_origin_first": "⚠️ You must search or set point 'A' (Origin) on the map first.",
+    "write_name": "⚠️ You must write a name to save.",
+    "fix_both": "⚠️ You must have an Origin (A) and Destination (B) defined.",
+    "success_place": "✅ Place saved successfully.",
+    "success_route": "✅ Route saved successfully.",
+    "confirm_delete_place": "Delete this favorite place?",
+    "confirm_delete_route": "Delete this saved route?",
+    "confirm_save_place_title": "Are you sure you want to save this place?",
+    "confirm_save_route_title": "Are you sure you want to save this route?",
+    "not_found": "Address not found."
+  },
+  "results": {
+    "walk_to": "🚶 Walk to",
+    "metro_to": "🚇 Subway to",
+    "walk_dest": "🚶 Walk to destination",
+    "total": "🏁 Total",
+    "min": "min"
+  }
 }

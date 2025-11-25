@@ -2,11 +2,38 @@
   "title": "Planificador Urbano",
   "subtitle": "Macul & Peñalolén - Rutas Inteligentes",
   "welcome": "Bienvenido, Administrador",
-  "map_section": "Vista de la Zona",
-  "routes_section": "Rutas Disponibles",
-  "origin": "Origen",
-  "destination": "Destino",
-  "frequency": "cada {{count}} min",
   "logout": "Cerrar Sesión",
-  "language": "Idioma"
+  "language": "Idioma",
+  "panel": {
+    "title": "Control de Rutas",
+    "section_new": "📍 Nueva Ruta",
+    "section_saved": "💾 Rutas Guardadas",
+    "section_favorites": "⭐ Puntos Favoritos",
+    "origin": "Origen",
+    "destination": "Destino",
+    "calc_btn": "Calcular Ruta",
+    "save_route_ph": "Nombre de ruta actual",
+    "save_place_ph": "Nombre punto (Origen actual)",
+    "btn_fix_a": "Fijar A",
+    "btn_fix_b": "Fijar B"
+  },
+  "alerts": {
+    "fix_origin_first": "⚠️ Primero debes buscar o fijar un punto 'A' (Origen) en el mapa.",
+    "write_name": "⚠️ Debes escribir un nombre para guardar.",
+    "fix_both": "⚠️ Debes tener un Origen (A) y Destino (B) definidos.",
+    "success_place": "✅ Lugar guardado correctamente.",
+    "success_route": "✅ Ruta guardada correctamente.",
+    "confirm_delete_place": "¿Borrar este lugar favorito?",
+    "confirm_delete_route": "¿Borrar esta ruta guardada?",
+    "confirm_save_place_title": "¿Estás seguro de que deseas guardar este punto?",
+    "confirm_save_route_title": "¿Estás seguro de que deseas guardar esta ruta?",
+    "not_found": "Dirección no encontrada."
+  },
+  "results": {
+    "walk_to": "🚶 Camina a",
+    "metro_to": "🚇 Metro a",
+    "walk_dest": "🚶 Camina a destino",
+    "total": "🏁 Total",
+    "min": "min"
+  }
 }

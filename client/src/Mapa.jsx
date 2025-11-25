@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import axios from 'axios';
+import { useTranslation } from 'react-i18next'; // <--- IMPORTANTE
 import 'leaflet/dist/leaflet.css';
-import './Mapa.css'; // <--- IMPORTANTE: Aquí importamos tu nuevo diseño responsive
+import './Mapa.css';
 import L from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
 import { Trash2, Save, PlayCircle } from 'lucide-react'; 
 
-// --- CONFIGURACIÓN LEAFLET ---
 let DefaultIcon = L.icon({
     iconUrl: icon,
     shadowUrl: iconShadow,
@@ -17,7 +17,6 @@ let DefaultIcon = L.icon({
 });
 L.Marker.prototype.options.icon = DefaultIcon;
 
-// --- DATOS LÍNEA 4 ---
 const ESTACIONES_L4 = [
     { name: "Tobalaba", coords: [-33.417998422541814, -70.60194064821003] },
     { name: "Cristóbal Colón", coords: [-33.42589959576129, -70.59146253768773] },
@@ -52,6 +51,8 @@ function FlyToLocation({ center }) {
 }
 
 const Mapa = () => {
+  const { t } = useTranslation(); // <--- HOOK DE TRADUCCIÓN
+  
   const [origen, setOrigen] = useState(null);
   const [destino, setDestino] = useState(null);
   const [busquedaOrigen, setBusquedaOrigen] = useState("");
@@ -86,14 +87,12 @@ const Mapa = () => {
   };
 
   const saveCurrentPlace = async () => {
-    if (!origen) return alert("⚠️ Primero debes buscar o fijar un punto 'A' (Origen) en el mapa.");
-    if (!newPlaceName) return alert("⚠️ Debes escribir un nombre para guardar este lugar.");
+    if (!origen) return alert(t('alerts.fix_origin_first'));
+    if (!newPlaceName) return alert(t('alerts.write_name'));
 
     const confirmacion = window.confirm(
-        `¿Estás seguro de que deseas guardar este punto favorito?\n\n` +
-        `🏷️ Nombre: ${newPlaceName}\n` +
-        `📍 Coordenadas: [${origen[0].toFixed(5)}, ${origen[1].toFixed(5)}]\n\n` +
-        `Presiona Aceptar para guardar.`
+        `${t('alerts.confirm_save_place_title')}\n` +
+        `🏷️: ${newPlaceName}`
     );
     if (!confirmacion) return;
 
@@ -103,20 +102,17 @@ const Mapa = () => {
         });
         setNewPlaceName("");
         fetchPlaces();
-        alert("✅ Lugar guardado correctamente.");
-    } catch (e) { alert("Error al conectar con la base de datos."); }
+        alert(t('alerts.success_place'));
+    } catch (e) { alert("Error DB"); }
   };
 
   const saveCurrentRoute = async () => {
-    if (!origen || !destino) return alert("⚠️ Debes tener un Origen (A) y Destino (B) definidos.");
-    if (!newRouteName) return alert("⚠️ Debes escribir un nombre para tu ruta.");
+    if (!origen || !destino) return alert(t('alerts.fix_both'));
+    if (!newRouteName) return alert(t('alerts.write_name'));
 
     const confirmacion = window.confirm(
-        `¿Estás seguro de que deseas guardar esta ruta?\n\n` +
-        `🛣️ Nombre: ${newRouteName}\n` +
-        `🟢 Desde: [${origen[0].toFixed(4)}, ${origen[1].toFixed(4)}]\n` +
-        `🔴 Hasta: [${destino[0].toFixed(4)}, ${destino[1].toFixed(4)}]\n\n` +
-        `Presiona Aceptar para guardar.`
+        `${t('alerts.confirm_save_route_title')}\n` +
+        `🛣️: ${newRouteName}`
     );
     if (!confirmacion) return;
 
@@ -128,18 +124,18 @@ const Mapa = () => {
         });
         setNewRouteName("");
         fetchRoutes();
-        alert("✅ Ruta guardada correctamente.");
-    } catch (e) { alert("Error al conectar con la base de datos."); }
+        alert(t('alerts.success_route'));
+    } catch (e) { alert("Error DB"); }
   };
 
   const deletePlace = async (id) => {
-    if(!window.confirm("¿Borrar este lugar favorito?")) return;
+    if(!window.confirm(t('alerts.confirm_delete_place'))) return;
     await axios.delete(`http://localhost:3000/api/places/${id}`);
     fetchPlaces();
   };
 
   const deleteRoute = async (id) => {
-    if(!window.confirm("¿Borrar esta ruta guardada?")) return;
+    if(!window.confirm(t('alerts.confirm_delete_route'))) return;
     await axios.delete(`http://localhost:3000/api/myroutes/${id}`);
     fetchRoutes();
   };
@@ -159,7 +155,7 @@ const Mapa = () => {
         const lugar = response.data[0];
         setPosicion([parseFloat(lugar.lat), parseFloat(lugar.lon)]);
       } else {
-        alert("Dirección no encontrada.");
+        alert(t('alerts.not_found'));
       }
     } catch (err) { console.error(err); }
   };
@@ -211,44 +207,44 @@ const Mapa = () => {
     let tiempoCaminata2 = Math.ceil(dataSalida.distancia / 0.083); if(tiempoCaminata2<1) tiempoCaminata2=1;
     const totalMinutos = tiempoCaminata1 + 5 + tiempoMetro + tiempoCaminata2; 
 
+    // Aquí usamos traducción dinámica para el resultado
     setInfoRuta({
-        mensaje: `🚶 Camina a ${dataEntrada.estacion.name} (${tiempoCaminata1} min)
-                  🚇 Metro a ${dataSalida.estacion.name} (${tiempoMetro} min)
-                  🚶 Camina a destino (${tiempoCaminata2} min)
-                  🏁 Total: ${totalMinutos} min`,
+        mensaje: `${t('results.walk_to')} ${dataEntrada.estacion.name} (${tiempoCaminata1} ${t('results.min')})\n` +
+                 `${t('results.metro_to')} ${dataSalida.estacion.name} (${tiempoMetro} ${t('results.min')})\n` +
+                 `${t('results.walk_dest')} (${tiempoCaminata2} ${t('results.min')})\n` +
+                 `${t('results.total')}: ${totalMinutos} ${t('results.min')}`,
         color: '#27ae60'
     });
   };
 
-  // --- LAYOUT CON CLASES RESPONSIVE ---
   return (
     <div className="dashboard-container">
       
-      {/* PANEL CONTROL (Izquierda/Abajo) */}
+      {/* PANEL CONTROL */}
       <div className="panel-control">
         <h2 style={{margin: 0, color: '#2c3e50', borderBottom: '2px solid #ddd', paddingBottom: '10px'}}>
-            🚇 Control de Rutas
+            🚇 {t('panel.title')}
         </h2>
 
         {/* 1. BUSCADOR */}
         <section>
-            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>📍 Nueva Ruta</h4>
+            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>{t('panel.section_new')}</h4>
             <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
                 <div style={{display: 'flex', gap: '5px'}}>
-                    <input type="text" placeholder="Origen" value={busquedaOrigen} onChange={(e)=>setBusquedaOrigen(e.target.value)} style={{flex:1, padding:'8px'}} />
-                    <button onClick={() => buscarLugar(busquedaOrigen, setOrigen)} style={{background:'#3498db', color:'white', border:'none', borderRadius:'4px', cursor:'pointer'}}>A</button>
+                    <input type="text" placeholder={t('panel.origin')} value={busquedaOrigen} onChange={(e)=>setBusquedaOrigen(e.target.value)} style={{flex:1, padding:'8px'}} />
+                    <button onClick={() => buscarLugar(busquedaOrigen, setOrigen)} style={{background:'#3498db', color:'white', border:'none', borderRadius:'4px', cursor:'pointer'}}>{t('panel.btn_fix_a')}</button>
                 </div>
                 <div style={{display: 'flex', gap: '5px'}}>
-                    <input type="text" placeholder="Destino" value={busquedaDestino} onChange={(e)=>setBusquedaDestino(e.target.value)} style={{flex:1, padding:'8px'}} />
-                    <button onClick={() => buscarLugar(busquedaDestino, setDestino)} style={{background:'#e74c3c', color:'white', border:'none', borderRadius:'4px', cursor:'pointer'}}>B</button>
+                    <input type="text" placeholder={t('panel.destination')} value={busquedaDestino} onChange={(e)=>setBusquedaDestino(e.target.value)} style={{flex:1, padding:'8px'}} />
+                    <button onClick={() => buscarLugar(busquedaDestino, setDestino)} style={{background:'#e74c3c', color:'white', border:'none', borderRadius:'4px', cursor:'pointer'}}>{t('panel.btn_fix_b')}</button>
                 </div>
                 <button onClick={() => calcularRutaInteligente()} disabled={!origen || !destino} 
                     style={{padding: '10px', background: '#2c3e50', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold'}}>
-                    Calcular Ruta
+                    {t('panel.calc_btn')}
                 </button>
             </div>
             {infoRuta && (
-                <div style={{marginTop: '10px', padding: '10px', background: '#fff', borderLeft: '4px solid #27ae60', fontSize: '0.9em', color: '#333'}}>
+                <div style={{marginTop: '10px', padding: '10px', background: '#fff', borderLeft: '4px solid #27ae60', fontSize: '0.9em', color: '#333', whiteSpace: 'pre-line'}}>
                     {infoRuta.mensaje}
                 </div>
             )}
@@ -256,9 +252,9 @@ const Mapa = () => {
 
         {/* 2. GUARDAR RUTAS */}
         <section style={{borderTop: '1px solid #ccc', paddingTop: '10px'}}>
-            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>💾 Rutas Guardadas</h4>
+            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>{t('panel.section_saved')}</h4>
             <div style={{display: 'flex', gap: '5px', marginBottom: '10px'}}>
-                <input type="text" placeholder="Nombre de ruta actual" value={newRouteName} onChange={(e)=>setNewRouteName(e.target.value)} style={{flex:1, padding:'8px'}} />
+                <input type="text" placeholder={t('panel.save_route_ph')} value={newRouteName} onChange={(e)=>setNewRouteName(e.target.value)} style={{flex:1, padding:'8px'}} />
                 <button onClick={saveCurrentRoute} disabled={!infoRuta} style={{background: '#27ae60', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer'}}><Save size={16}/></button>
             </div>
             <div style={{maxHeight: '150px', overflowY: 'auto'}}>
@@ -276,9 +272,9 @@ const Mapa = () => {
 
         {/* 3. PUNTOS FAVORITOS */}
         <section style={{borderTop: '1px solid #ccc', paddingTop: '10px'}}>
-            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>⭐ Puntos Favoritos</h4>
+            <h4 style={{margin: '0 0 10px 0', color: '#444'}}>{t('panel.section_favorites')}</h4>
             <div style={{display: 'flex', gap: '5px', marginBottom: '10px'}}>
-                <input type="text" placeholder="Nombre punto (Origen actual)" value={newPlaceName} onChange={(e)=>setNewPlaceName(e.target.value)} style={{flex:1, padding:'8px'}} />
+                <input type="text" placeholder={t('panel.save_place_ph')} value={newPlaceName} onChange={(e)=>setNewPlaceName(e.target.value)} style={{flex:1, padding:'8px'}} />
                 <button onClick={saveCurrentPlace} disabled={!origen} style={{background: '#f39c12', color: 'white', border: 'none', borderRadius: '4px', cursor: 'pointer'}}><Save size={16}/></button>
             </div>
             <div style={{maxHeight: '150px', overflowY: 'auto'}}>
@@ -286,8 +282,8 @@ const Mapa = () => {
                     <div key={place.id} style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'white', padding: '8px', marginBottom: '5px', borderRadius: '4px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)'}}>
                         <span style={{fontSize: '0.9em', color: '#333'}}>{place.name}</span>
                         <div style={{display: 'flex', gap: '5px'}}>
-                            <button onClick={() => {setOrigen([place.lat, place.lon]); setBusquedaOrigen(place.name)}} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#3498db', fontSize: '0.8em'}}>Fijar A</button>
-                            <button onClick={() => {setDestino([place.lat, place.lon]); setBusquedaDestino(place.name)}} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c', fontSize: '0.8em'}}>Fijar B</button>
+                            <button onClick={() => {setOrigen([place.lat, place.lon]); setBusquedaOrigen(place.name)}} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#3498db', fontSize: '0.8em'}}>{t('panel.btn_fix_a')}</button>
+                            <button onClick={() => {setDestino([place.lat, place.lon]); setBusquedaDestino(place.name)}} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c', fontSize: '0.8em'}}>{t('panel.btn_fix_b')}</button>
                             <button onClick={() => deletePlace(place.id)} style={{background: 'none', border: 'none', cursor: 'pointer', color: '#e74c3c'}}><Trash2 size={16}/></button>
                         </div>
                     </div>
@@ -296,7 +292,7 @@ const Mapa = () => {
         </section>
       </div>
 
-      {/* MAPA (Derecha/Arriba) */}
+      {/* MAPA */}
       <div className="mapa-wrapper">
         <MapContainer center={[-33.51, -70.58]} zoom={11} style={{ height: "100%", width: "100%" }}>
           <TileLayer attribution='&copy; CARTO' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
@@ -322,8 +318,8 @@ const Mapa = () => {
           {origen && estacionEntrada && <Polyline positions={[origen, estacionEntrada.coords]} pathOptions={{color: '#e67e22', dashArray: '10, 10'}} />}
           {destino && estacionSalida && <Polyline positions={[estacionSalida.coords, destino]} pathOptions={{color: '#e67e22', dashArray: '10, 10'}} />}
 
-          {origen && <Marker position={origen}><Popup>Origen</Popup></Marker>}
-          {destino && <Marker position={destino}><Popup>Destino</Popup></Marker>}
+          {origen && <Marker position={origen}><Popup>{t('panel.origin')}</Popup></Marker>}
+          {destino && <Marker position={destino}><Popup>{t('panel.destination')}</Popup></Marker>}
           
           {savedPlaces.map(p => (
               <Marker key={`p-${p.id}`} position={[p.lat, p.lon]} opacity={0.6}>
