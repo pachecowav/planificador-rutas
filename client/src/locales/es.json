@@ -35,5 +35,15 @@
     "walk_dest": "🚶 Camina a destino",
     "total": "🏁 Total",
     "min": "min"
+  },
+  "login": {
+    "title": "🚇 Iniciar Sesión",
+    "username_ph": "Usuario (ej: pachecowav)",
+    "password_ph": "Contraseña",
+    "submit_btn": "ENTRAR",
+    "hint_title": "Pista Invitado:",
+    "hint_user": "Usuario: invitado",
+    "hint_pass": "Pass: 123456",
+    "error_credentials": "Credenciales incorrectas"
   }
 }

@@ -1,58 +1,120 @@
-/* --- ESTILO POR DEFECTO (PC / TABLET / ESCRITORIO) --- */
+/* --- LAYOUT PRINCIPAL --- */
 .dashboard-container {
     display: grid;
-    grid-template-columns: 350px 1fr; /* Panel izquierdo fijo, Mapa ocupa el resto */
+    grid-template-columns: 350px 1fr;
     gap: 20px;
-    height: 90vh; /* Ocupa el 90% de la altura de la pantalla */
+    height: 90vh;
     width: 100%;
     padding: 20px;
     box-sizing: border-box;
-    background-color: #f0f2f5;
-    overflow: hidden; /* Evita scroll en la página principal */
+    background-color: var(--bg-body);
+    overflow: hidden;
 }
 
-/* Panel Izquierdo (Controles) */
+/* --- PANEL IZQUIERDO --- */
 .panel-control {
-    background: #ffffff;
+    background: var(--bg-panel);
     padding: 20px;
     border-radius: 10px;
-    border: 1px solid #ddd;
+    border: 1px solid var(--border-color);
     height: 100%;
-    overflow-y: auto; /* Scroll interno si la lista es muy larga */
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 20px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    box-shadow: 0 4px 6px var(--shadow);
+    color: var(--text-primary);
 }
 
-/* Panel Derecho (Mapa) */
+.panel-header {
+    margin: 0;
+    color: var(--text-primary);
+    border-bottom: 2px solid var(--border-color);
+    padding-bottom: 10px;
+}
+
+.section-title {
+    margin: 0 0 10px 0;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: bold;
+}
+
+/* Inputs y Botones adaptables */
+.input-dark {
+    flex: 1;
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background-color: var(--input-bg);
+    color: var(--text-primary);
+    outline: none;
+}
+.input-dark::placeholder {
+    color: var(--text-secondary);
+}
+
+.btn-icon {
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
+    transition: opacity 0.2s;
+}
+.btn-icon:hover { opacity: 0.8; }
+.btn-blue { background-color: var(--accent-blue); color: white; }
+.btn-red { background-color: var(--accent-red); color: white; }
+.btn-green { background-color: var(--accent-green); color: white; }
+.btn-yellow { background-color: #f1c40f; color: #333; } /* El amarillo suele ser oscuro en letra */
+
+.list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--input-bg); /* Fondo sutilmente distinto al panel */
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+}
+
+.result-box {
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--input-bg);
+    border-radius: 6px;
+    font-size: 0.9em;
+    color: var(--text-primary);
+    white-space: pre-line;
+    border: 1px solid var(--border-color);
+}
+
+/* --- MAPA DERECHO --- */
 .mapa-wrapper {
     width: 100%;
-    height: 100%; /* Llena todo el espacio disponible */
+    height: 100%;
     border-radius: 10px;
     overflow: hidden;
-    border: 2px solid #2c3e50;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    border: 2px solid var(--border-color);
     position: relative;
+    box-shadow: 0 4px 6px var(--shadow);
+    /* Invertimos colores del mapa en modo oscuro para que no te deje ciego? 
+       Opcional: filter: invert(1) hue-rotate(180deg); (A veces rompe el mapa, mejor no) */
 }
 
-/* --- MODO CELULAR (Solo si la pantalla es menor a 768px) --- */
+/* --- RESPONSIVE (Móvil) --- */
 @media (max-width: 768px) {
     .dashboard-container {
         display: flex;
-        flex-direction: column; /* Cambia a vertical */
-        height: auto; /* Altura flexible */
-        overflow: visible; /* Permite scroll en toda la página */
+        flex-direction: column;
+        height: auto;
+        overflow: visible;
     }
-
-    .mapa-wrapper {
-        height: 400px; /* Altura fija para el mapa en celular */
-        order: 1; /* Mapa primero */
-    }
-
-    .panel-control {
-        height: auto; /* Altura automática */
-        max-height: 400px; /* Límite para no ocupar todo el scroll */
-        order: 2; /* Controles abajo */
-    }
+    .mapa-wrapper { height: 400px; order: 1; }
+    .panel-control { height: auto; max-height: 500px; order: 2; }
 }

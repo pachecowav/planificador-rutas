@@ -1,27 +1,61 @@
-/* RESET BÁSICO */
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color-scheme: light;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* --- TEMA CLARO (Por defecto) --- */
+  --bg-body: #f0f2f5;
+  --bg-panel: #ffffff;
+  --text-primary: #1c1e21;
+  --text-secondary: #65676b;
+  --border-color: #ddd;
+  --primary-color: #2c3e50;
+  --accent-blue: #3498db;
+  --accent-red: #e74c3c;
+  --accent-green: #27ae60;
+  --input-bg: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* --- TEMA OSCURO (Automático) --- */
+    --bg-body: #18191a;         /* Fondo gris muy oscuro (Estilo Facebook/Instagram) */
+    --bg-panel: #242526;        /* Paneles gris oscuro */
+    --text-primary: #e4e6eb;    /* Letra casi blanca */
+    --text-secondary: #b0b3b8;  /* Letra gris claro */
+    --border-color: #3e4042;    /* Bordes oscuros */
+    --primary-color: #ffffff;   /* Títulos blancos */
+    --accent-blue: #4dabf5;     /* Azules más brillantes para resaltar */
+    --accent-red: #f25c54;
+    --accent-green: #4cd137;
+    --input-bg: #3a3b3c;        /* Fondo de los inputs */
+    --shadow: rgba(0, 0, 0, 0.5);
+  }
 }
 
 body {
   margin: 0;
   padding: 0;
-  min-width: 100vw;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-body);
+  color: var(--text-primary);
   min-height: 100vh;
-  background-color: #f0f2f5;
+  transition: background-color 0.3s, color 0.3s; /* Transición suave */
 }
 
-/* IMPORTANTE: Esto asegura que la App ocupe todo el ancho */
 #root {
   width: 100%;
-  margin: 0;
-  padding: 0;
-  text-align: left; /* Vite suele ponerlo en center */
+  height: 100%;
+}
+
+/* Estilos globales para Scrollbar oscuro */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-body); 
+}
+::-webkit-scrollbar-thumb {
+  background: #888; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #555; 
 }

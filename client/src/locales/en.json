@@ -35,5 +35,15 @@
     "walk_dest": "🚶 Walk to destination",
     "total": "🏁 Total",
     "min": "min"
+  },
+  "login": {
+    "title": "🚇 Login",
+    "username_ph": "Username (e.g. pachecowav)",
+    "password_ph": "Password",
+    "submit_btn": "ENTER",
+    "hint_title": "Guest Hint:",
+    "hint_user": "User: invitado",
+    "hint_pass": "Pass: 123456",
+    "error_credentials": "Invalid credentials"
   }
 }

@@ -10,52 +10,49 @@ let db = new sqlite3.Database(DBSOURCE, (err) => {
     } else {
         console.log('Conectado a la base de datos SQLite.');
 
-        // 1. USUARIOS
+        // 1. TABLA DE USUARIOS
         db.run(`CREATE TABLE user (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name text, 
-            email text UNIQUE, 
-            password text, 
-            CONSTRAINT email_unique UNIQUE (email)
+            username text UNIQUE, 
+            password text
             )`, (err) => {
                 if (!err) {
-                    const password = 'Desidueye123'; 
-                    const salt = bcrypt.genSaltSync(10);
-                    const hash = bcrypt.hashSync(password, salt);
-                    const insert = 'INSERT INTO user (name, email, password) VALUES (?,?,?)';
-                    db.run(insert, ["Benjamin Admin", "adminbenjamin@uai.cl", hash]);
+                    // USUARIO 1: Benjamín Pacheco (Dueño)
+                    const passBenja = 'pachecowav'; 
+                    const hashBenja = bcrypt.hashSync(passBenja, 10);
+                    db.run('INSERT INTO user (name, username, password) VALUES (?,?,?)', 
+                        ["Benjamín Pacheco", "pachecowav", hashBenja]);
+
+                    // USUARIO 2: Invitado (Temporal)
+                    const passGuest = '123456'; 
+                    const hashGuest = bcrypt.hashSync(passGuest, 10);
+                    db.run('INSERT INTO user (name, username, password) VALUES (?,?,?)', 
+                        ["Invitado", "invitado", hashGuest]);
+                    
+                    console.log("Usuarios 'pachecowav' e 'invitado' creados.");
                 }
             });
 
-        // 2. RUTAS DE METRO (Línea 4 fija)
-        // (Simplificado: En la app real usamos el array de coordenadas del frontend, 
-        //  aquí dejamos la tabla por si quieres guardar info extra a futuro)
-        db.run(`CREATE TABLE routes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name text
-            )`, (err) => {});
-
-        // 3. NUEVA TABLA: PUNTOS FAVORITOS (CRUD 1)
+        // 2. PUNTOS FAVORITOS (Con columna user_id para privacidad)
         db.run(`CREATE TABLE places (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER, 
             name text,
             lat real,
             lon real
-            )`, (err) => {
-                if (!err) console.log("Tabla 'places' creada.");
-            });
+            )`, (err) => {});
 
-        // 4. NUEVA TABLA: RUTAS GUARDADAS (CRUD 2)
+        // 3. RUTAS GUARDADAS (Con columna user_id para privacidad)
         db.run(`CREATE TABLE saved_routes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
             name text,
             origin_lat real,
             origin_lon real,
             dest_lat real,
             dest_lon real
-            )`, (err) => {
-                if (!err) console.log("Tabla 'saved_routes' creada.");
-            });
+            )`, (err) => {});
     }
 });
 
