@@ -1,21 +1,16 @@
 const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcryptjs');
 
-// Nombre del archivo de la base de datos local
 const DBSOURCE = "scheduler.sqlite";
 
-// Conexión a la base de datos
 let db = new sqlite3.Database(DBSOURCE, (err) => {
     if (err) {
-        // Si hay error al conectar
         console.error(err.message);
         throw err;
     } else {
         console.log('Conectado a la base de datos SQLite.');
 
-        // ---------------------------------------------------------
-        // 1. TABLA DE USUARIOS (Requisito: Autenticación y Cifrado)
-        // ---------------------------------------------------------
+        // 1. TABLA DE USUARIOS (Actualizada con tus datos)
         db.run(`CREATE TABLE user (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name text, 
@@ -25,68 +20,54 @@ let db = new sqlite3.Database(DBSOURCE, (err) => {
             )`,
             (err) => {
                 if (err) {
-                    // La tabla ya existe, no hacemos nada
+                    // Tabla ya existe
                 } else {
-                    // La tabla se acaba de crear, creamos un usuario admin de prueba
-                    // La contraseña será "admin123" pero cifrada con hash
-                    const password = 'admin123'; 
+                    // AQUÍ ESTÁ EL CAMBIO DE CREDENCIALES
+                    const password = 'Desidueye123'; 
                     const salt = bcrypt.genSaltSync(10);
                     const hash = bcrypt.hashSync(password, salt);
 
                     const insert = 'INSERT INTO user (name, email, password) VALUES (?,?,?)';
-                    db.run(insert, ["Admin User", "admin@uai.cl", hash]);
-                    console.log("Tabla 'user' creada y usuario admin insertado.");
+                    // Usuario personalizado
+                    db.run(insert, ["Benjamin Admin", "adminbenjamin@uai.cl", hash]);
+                    console.log("Usuario 'adminbenjamin' creado exitosamente.");
                 }
             });
 
-        // ---------------------------------------------------------
-        // 2. TABLA DE RUTAS (Tu idea: Macul y Peñalolén)
-        // ---------------------------------------------------------
+        // 2. TABLA DE RUTAS (Solo Metro, sin micros)
         db.run(`CREATE TABLE routes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            type text,           -- 'METRO' o 'BUS'
-            name text,           -- Ej: 'Línea 4', '504'
-            origin text,         -- Ej: 'Tobalaba'
-            destination text,    -- Ej: 'Plaza de Puente Alto'
-            frequency_min integer, -- Frecuencia inventada en minutos
-            details text         -- Descripción del recorrido
+            type text,
+            name text,
+            origin text,
+            destination text,
+            frequency_min integer,
+            details text
             )`,
             (err) => {
                 if (err) {
-                    // La tabla ya existe
+                    // Tabla ya existe
                 } else {
-                    // Insertamos datos INVENTADOS pero realistas de Macul/Peñalolén
+                    // Solo insertamos el Metro con frecuencia de 7 min como pediste
                     const insert = 'INSERT INTO routes (type, name, origin, destination, frequency_min, details) VALUES (?,?,?,?,?,?)';
                     
-                    // Metro Línea 4 (Pasa por Macul y Peñalolén: Estaciones Quilín, Las Torres, Macul)
-                    db.run(insert, ["METRO", "Línea 4", "Tobalaba", "Plaza de Puente Alto", 6, "Pasa por Rotonda Quilín y Estación Macul."]);
+                    db.run(insert, ["METRO", "Línea 4", "Tobalaba", "Plaza de Puente Alto", 7, "Pasa por Estación Quilín. Dirección clave: Av. Americo Vespucio 3121."]);
                     
-                    // Recorrido 504 (Clásico de Peñalolén hacia el centro)
-                    db.run(insert, ["BUS", "504", "Hospital Dipreca", "Mapocho", 12, "Baja por Av. Quilín, pasa por Hospital Luis Tisné."]);
-
-                    // Recorrido 514 (Peñalolén a San Joaquín/Macul)
-                    db.run(insert, ["BUS", "514", "Diagonal Las Torres", "Metro Franklin", 15, "Conecta Peñalolén alto con sector Macul."]);
-
-                    // Recorrido D02 (Local)
-                    db.run(insert, ["BUS", "D02", "Álvaro Casanova", "Metro Plaza Egaña", 20, "Recorrido local transversal por la comuna."]);
-
-                    console.log("Tabla 'routes' creada con datos de Macul/Peñalolén.");
+                    console.log("Tabla 'routes' creada solo con Metro (Micros eliminadas).");
                 }
             });
-            
-        // ---------------------------------------------------------
-        // 3. TABLA DE EVENTOS/CALENDARIO (Para el planificador)
-        // ---------------------------------------------------------
+
+        // 3. TABLA DE EVENTOS
         db.run(`CREATE TABLE events (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER,
             title text,
             start_time text,
             end_time text,
-            route_id INTEGER, -- Ruta asignada para llegar a este evento
+            route_id INTEGER,
             FOREIGN KEY(user_id) REFERENCES user(id)
             )`, (err) => {
-                if (!err) console.log("Tabla 'events' creada para el calendario.");
+                if (!err) console.log("Tabla 'events' lista.");
             });
     }
 });

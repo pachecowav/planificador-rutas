@@ -1,0 +1,12 @@
+{
+  "title": "Urban Planner",
+  "subtitle": "Macul & Peñalolén - Smart Routes",
+  "welcome": "Welcome, Administrator",
+  "map_section": "Zone View",
+  "routes_section": "Available Routes",
+  "origin": "From",
+  "destination": "To",
+  "frequency": "every {{count}} min",
+  "logout": "Logout",
+  "language": "Language"
+}

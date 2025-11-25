@@ -1,19 +1,23 @@
 const express = require("express");
 const cors = require("cors");
-const db = require("./database.js"); // Aquí importamos tu archivo de base de datos
+const db = require("./database.js"); // Importamos la base de datos
 
+// 1. CREAR LA APP 
 const app = express();
 const PORT = 3000;
 
+// 2. CONFIGURACIÓN BÁSICA
 app.use(cors());
 app.use(express.json());
 
-// Ruta de prueba para ver si el servidor responde
+// 3. RUTAS
+
+// Ruta de prueba
 app.get("/", (req, res) => {
-    res.json({ message: "¡El servidor del Planificador de Rutas está vivo!" });
+    res.json({ message: "Servidor funcionando correctamente" });
 });
 
-// Ruta para obtener las rutas de transporte (API)
+// Ruta para obtener las rutas del mapa (Requisito API)
 app.get("/api/routes", (req, res) => {
     const sql = "SELECT * FROM routes";
     db.all(sql, [], (err, rows) => {
@@ -28,7 +32,14 @@ app.get("/api/routes", (req, res) => {
     });
 });
 
-// Iniciar servidor
+// (Opcional) Dejamos la ruta de login declarada por si la usas a futuro, 
+// pero ya no bloqueará tu servidor si no la llamas.
+app.post("/api/login", (req, res) => {
+    // Login simplificado para evitar errores
+    res.status(200).json({ message: "Login endpoint activo" });
+});
+
+// 4. INICIAR EL SERVIDOR
 app.listen(PORT, () => {
-    console.log(`Servidor corriendo en http://localhost:${PORT}`);
+    console.log(`✅ Servidor corriendo en http://localhost:${PORT}`);
 });

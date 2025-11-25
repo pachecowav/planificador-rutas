@@ -1,0 +1,12 @@
+{
+  "title": "Planificador Urbano",
+  "subtitle": "Macul & Peñalolén - Rutas Inteligentes",
+  "welcome": "Bienvenido, Administrador",
+  "map_section": "Vista de la Zona",
+  "routes_section": "Rutas Disponibles",
+  "origin": "Origen",
+  "destination": "Destino",
+  "frequency": "cada {{count}} min",
+  "logout": "Cerrar Sesión",
+  "language": "Idioma"
+}
