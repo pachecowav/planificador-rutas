@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
 import axios from 'axios';
 import 'leaflet/dist/leaflet.css';
+import './Mapa.css'; // <--- IMPORTANTE: Aquí importamos tu nuevo diseño responsive
 import L from 'leaflet';
 import icon from 'leaflet/dist/images/marker-icon.png';
 import iconShadow from 'leaflet/dist/images/marker-shadow.png';
@@ -44,7 +45,6 @@ const ESTACIONES_L4 = [
 ];
 const TRAZADO_COMPLETO = ESTACIONES_L4.map(e => e.coords);
 
-// --- COMPONENTES AUXILIARES MAPA ---
 function FlyToLocation({ center }) {
   const map = useMap();
   if (center) map.flyTo(center, 13);
@@ -52,7 +52,6 @@ function FlyToLocation({ center }) {
 }
 
 const Mapa = () => {
-  // ESTADOS DE RUTA
   const [origen, setOrigen] = useState(null);
   const [destino, setDestino] = useState(null);
   const [busquedaOrigen, setBusquedaOrigen] = useState("");
@@ -62,13 +61,11 @@ const Mapa = () => {
   const [estacionEntrada, setEstacionEntrada] = useState(null);
   const [estacionSalida, setEstacionSalida] = useState(null);
 
-  // ESTADOS CRUD
   const [savedPlaces, setSavedPlaces] = useState([]);
   const [savedRoutes, setSavedRoutes] = useState([]);
   const [newPlaceName, setNewPlaceName] = useState("");
   const [newRouteName, setNewRouteName] = useState("");
 
-  // --- CARGAR DATOS ---
   useEffect(() => {
     fetchPlaces();
     fetchRoutes();
@@ -88,25 +85,18 @@ const Mapa = () => {
     } catch(e) { console.error(e); }
   };
 
-  // --- NUEVA LÓGICA DE GUARDADO CON CONFIRMACIÓN ---
-
   const saveCurrentPlace = async () => {
-    // 1. Validar que exista un punto seleccionado
     if (!origen) return alert("⚠️ Primero debes buscar o fijar un punto 'A' (Origen) en el mapa.");
     if (!newPlaceName) return alert("⚠️ Debes escribir un nombre para guardar este lugar.");
 
-    // 2. Pedir Confirmación al usuario mostrando los datos
     const confirmacion = window.confirm(
         `¿Estás seguro de que deseas guardar este punto favorito?\n\n` +
         `🏷️ Nombre: ${newPlaceName}\n` +
         `📍 Coordenadas: [${origen[0].toFixed(5)}, ${origen[1].toFixed(5)}]\n\n` +
         `Presiona Aceptar para guardar.`
     );
-
-    // 3. Si cancela, salimos de la función
     if (!confirmacion) return;
 
-    // 4. Si acepta, guardamos
     try {
         await axios.post('http://localhost:3000/api/places', {
             name: newPlaceName, lat: origen[0], lon: origen[1]
@@ -118,11 +108,9 @@ const Mapa = () => {
   };
 
   const saveCurrentRoute = async () => {
-    // 1. Validar
     if (!origen || !destino) return alert("⚠️ Debes tener un Origen (A) y Destino (B) definidos.");
     if (!newRouteName) return alert("⚠️ Debes escribir un nombre para tu ruta.");
 
-    // 2. Pedir Confirmación
     const confirmacion = window.confirm(
         `¿Estás seguro de que deseas guardar esta ruta?\n\n` +
         `🛣️ Nombre: ${newRouteName}\n` +
@@ -130,7 +118,6 @@ const Mapa = () => {
         `🔴 Hasta: [${destino[0].toFixed(4)}, ${destino[1].toFixed(4)}]\n\n` +
         `Presiona Aceptar para guardar.`
     );
-
     if (!confirmacion) return;
 
     try {
@@ -163,7 +150,6 @@ const Mapa = () => {
     setTimeout(() => calcularRutaInteligente([route.origin_lat, route.origin_lon], [route.dest_lat, route.dest_lon]), 100);
   };
 
-  // --- BUSCADOR ---
   const buscarLugar = async (texto, setPosicion) => {
     if (!texto) return;
     try {
@@ -178,7 +164,6 @@ const Mapa = () => {
     } catch (err) { console.error(err); }
   };
 
-  // --- CÁLCULO DE RUTA ---
   const calcularRutaInteligente = (posA = origen, posB = destino) => {
     if (!posA || !posB) return;
 
@@ -224,7 +209,6 @@ const Mapa = () => {
     let tiempoCaminata1 = Math.ceil(dataEntrada.distancia / 0.083); if(tiempoCaminata1<1) tiempoCaminata1=1;
     let tiempoMetro = Math.ceil((estacionesTramo.length * 1.5)); 
     let tiempoCaminata2 = Math.ceil(dataSalida.distancia / 0.083); if(tiempoCaminata2<1) tiempoCaminata2=1;
-
     const totalMinutos = tiempoCaminata1 + 5 + tiempoMetro + tiempoCaminata2; 
 
     setInfoRuta({
@@ -236,22 +220,12 @@ const Mapa = () => {
     });
   };
 
-
-  // --- LAYOUT PRINCIPAL ---
+  // --- LAYOUT CON CLASES RESPONSIVE ---
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '350px 1fr', gap: '20px', height: '85vh', marginTop: '20px' }}>
+    <div className="dashboard-container">
       
-      {/* PANEL IZQUIERDO */}
-      <div style={{ 
-          background: '#f8f9fa', 
-          padding: '20px', 
-          borderRadius: '10px', 
-          border: '1px solid #ddd', 
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '20px'
-      }}>
+      {/* PANEL CONTROL (Izquierda/Abajo) */}
+      <div className="panel-control">
         <h2 style={{margin: 0, color: '#2c3e50', borderBottom: '2px solid #ddd', paddingBottom: '10px'}}>
             🚇 Control de Rutas
         </h2>
@@ -322,8 +296,8 @@ const Mapa = () => {
         </section>
       </div>
 
-      {/* MAPA DERECHO */}
-      <div style={{ height: "100%", width: "100%", borderRadius: "10px", overflow: "hidden", border: "2px solid #2c3e50", position: 'relative' }}>
+      {/* MAPA (Derecha/Arriba) */}
+      <div className="mapa-wrapper">
         <MapContainer center={[-33.51, -70.58]} zoom={11} style={{ height: "100%", width: "100%" }}>
           <TileLayer attribution='&copy; CARTO' url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png" />
           

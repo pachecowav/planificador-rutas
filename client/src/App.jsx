@@ -1,65 +1,47 @@
 import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useTranslation } from 'react-i18next'
-import './i18n'; // Importamos la configuración de idiomas
+import './i18n'; 
 import Mapa from './Mapa'
 import LanguageSelector from './LanguageSelector'
 import './App.css'
 
 function App() {
-  const { t } = useTranslation(); // Hook para traducir
-  const [rutas, setRutas] = useState([])
+  const { t } = useTranslation();
   
-  // USUARIO FALSO (Ya no pedimos login, asumimos que ya entró)
+  // Como quitamos el Login, el usuario es fijo
   const user = { name: "Admin Benjamin" };
 
-  useEffect(() => {
-    fetchRutas();
-  }, [])
-
-  const fetchRutas = async () => {
-    try {
-      const res = await axios.get('http://localhost:3000/api/routes');
-      setRutas(res.data.data);
-    } catch (err) {
-      console.error(err);
-    }
-  }
-
   return (
-    <div className="container" style={{maxWidth: '800px', margin: '0 auto', padding: '20px', position: 'relative'}}>
+    // CAMBIO CLAVE: Quitamos 'maxWidth: 800px' y ponemos width: 100%
+    <div style={{ width: '100%', minHeight: '100vh', margin: 0, padding: 0, overflowX: 'hidden' }}>
       
-      {/* 1. SELECTOR DE IDIOMAS (Esquina superior izquierda) */}
+      {/* Selector de idioma flotante */}
       <LanguageSelector />
 
-      <header style={{textAlign: 'center', marginBottom: '30px', marginTop: '40px'}}>
-        <h1>🚇 {t('title')}</h1>
-        <p>{t('subtitle')}</p>
-        <small style={{color: '#666'}}>{t('welcome')}</small>
-      </header>
-      
-      <section>
-        <h2>{t('map_section')}</h2>
-        <Mapa rutas={rutas} />
-      </section>
+      <div style={{ padding: '20px' }}>
+        <header style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            marginBottom: '10px',
+            paddingBottom: '10px',
+            borderBottom: '1px solid #ccc'
+        }}>
+          <div>
+            <h1 style={{margin: 0, fontSize: '1.8rem'}}>🚇 {t('title')}</h1>
+            <p style={{margin: 0, color: '#666'}}>{t('subtitle')}</p>
+          </div>
+          <div style={{textAlign: 'right'}}>
+            <small style={{display: 'block', color: '#666'}}>{t('welcome')}</small>
+            <strong style={{color: '#2c3e50'}}>{user.name}</strong>
+          </div>
+        </header>
+        
+        {/* Aquí cargamos el Mapa que ya tiene su propio diseño grid ancho */}
+        <Mapa />
+      </div>
 
-      <section style={{marginTop: '30px'}}>
-        <h2>{t('routes_section')}</h2>
-        <div className="lista-rutas" style={{display: 'grid', gap: '15px'}}>
-          {rutas.map((ruta) => (
-            <div key={ruta.id} style={{background: '#f9f9f9', padding: '15px', borderRadius: '8px', borderLeft: `5px solid ${ruta.type === 'METRO' ? '#e74c3c' : '#3498db'}`}}>
-                <h3>{ruta.name}</h3>
-                <p>
-                  <strong>{t('origin')}:</strong> {ruta.origin} <br/>
-                  <strong>{t('destination')}:</strong> {ruta.destination}
-                </p>
-                <span style={{background: '#ddd', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8em'}}>
-                  {t('frequency', { count: ruta.frequency_min })}
-                </span>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   )
 }
